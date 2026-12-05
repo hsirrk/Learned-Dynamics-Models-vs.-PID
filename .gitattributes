@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.png binary
+*.pdf binary
+*.docx binary
+*.npz binary
+*.npy binary
+*.pt binary
+*.pkl binary
+*.slx binary

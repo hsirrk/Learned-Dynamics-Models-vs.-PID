@@ -1,0 +1,12 @@
+# DECISIONS
+- tau_max raised from 50 to 100 N m: T3 needs about 69 N m peak (J=7 times 4.93 rad/s^2 plus gravity 34 N m), 50 would saturate.
+- State seen by controllers: link encoder only, [q, qd] with noise 1e-4 rad and 1e-3 rad/s. Motor states hidden (changes the earlier plan of two encoders).
+- PID gains by triple-pole placement at p = 8 rad/s on the rigid plant (J = 5): Kp = 3 p^2 J = 960, Ki = p^3 J = 2560, Kd = 3 p J - b = 119.5, derivative filter N = 10. Chosen with sampling delay (1.5 Ts): GM 8.2 dB, PM 33.8 deg, crossover 25 rad/s. A grid on T1 favoured p = 20 (RMS 1.4 mrad) but that has 0.1 dB gain margin, so it was rejected as unsafe. Only T1 was used for tuning.
+- Metrics exclude the first 1 s (start-up transient: integrator starts at zero while gravity is 29 N m).
+- Plant starts at the reference position and velocity.
+- Compute-driven reductions vs the plan (CPU only, no GPU, usage budget): ensemble nets 3 x 64 (not 3 x 200), CEM 200 candidates x 4 iterations (not 400 x 5), 5 particles (one per ensemble member, TS-infinity) instead of 20. Horizon 20 steps (0.2 s) kept. These are stated in Setup and Limitations.
+- M3 cost: tracking (q error)^2 + 0.05 (qd error)^2 + 2e-8 (delta tau)^2. A torque magnitude penalty was dropped because gravity needs about 30 N m and a tau^2 penalty would bias against holding the arm up. Initial CEM mean = mean training torque (data driven, not model knowledge).
+- Oracle MPC uses the exact rigid-link model (no transmission compliance), RK4 at 5 ms.
+- Model input is [q, qd, tau] (link encoder only); targets are one-step deltas of the measured state; torque pulses for data collection use soft joint stops at +-1 rad.
+- Inverse model labels use step-mean acceleration (qd_{k+1} - qd_k)/Ts so they match the zero-order-hold torque.
+- Backlash: measured with extra_checks.py. The gear gap enters the dead zone about 4 percent of the time on T1 to T3 (ringing of the 50 Hz transmission mode around a preloaded flank), so backlash is a minor effect here and compliance dominates. Report honestly in Discussion and Limitations.
